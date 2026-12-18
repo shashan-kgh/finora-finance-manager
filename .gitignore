@@ -1,0 +1,22 @@
+# Maven build output and local development tools
+/target/
+/tools/
+*.class
+*.war
+
+# Local databases and SQLite temporary files
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# IDE and operating system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+.env
