@@ -224,6 +224,7 @@ A healthy database returns `ok`. To back up your records, copy the database file
 ├── demo-data.sql
 ├── src/
 │   ├── db/finora.db         # Generated locally, ignored by Git
+│   ├── test/java/com/finora/SplitCalculationTest.java
 │   └── main/
 │       ├── java/com/finora/
 │       │   ├── AuthServlet.java
@@ -381,11 +382,12 @@ FINORA uses Maven's build and test lifecycle. The following checks have been car
 
 | Check | What it covers |
 | --- | --- |
+| [SplitCalculationTest](src/test/java/com/finora/SplitCalculationTest.java) | Checks equal and manual split calculations, paise rounding and invalid inputs. |
 | Maven build ([pom.xml](pom.xml)) | Compiles Java, resolves dependencies and packages the web application as a WAR. |
 | Application smoke checks | Registration, login, all 11 authenticated pages, transaction editing, budgets, savings, friendships, bill splitting, subscription payment confirmation, partial debt repayment and theme switching. |
 | SQLite integrity | Checks database integrity and declared foreign-key relationships. |
 
-The application checks were performed using a temporary database with fictional accounts. Separate automated Java or browser test files have not been added to the repository.
+The application smoke checks were performed using a temporary database with fictional accounts. Java split tests use JUnit 5 and run without a server. No automated browser test suite is committed.
 
 ### Set up the test tools
 
@@ -403,7 +405,8 @@ mvn test
 
 | Command | What happens |
 | --- | --- |
-| `mvn test` | Compiles the source and invokes Maven's test phase. It currently reports that there are no tests to run. |
+| `mvn test` | Compiles the source and invokes Maven's test phase. Runs the JUnit tests. |
+| `mvn -Dtest=SplitCalculationTest test` | Runs only the split-calculation tests. |
 | `mvn clean package` | Rebuilds the application from scratch and produces `target/finora.war`. |
 | `run.bat` | On Windows, builds, deploys and opens FINORA for manual testing. |
 | `sqlite3 src/db/finora.db 'PRAGMA integrity_check;'` | Checks the local database file. A successful check returns `ok`. |
@@ -411,7 +414,7 @@ mvn test
 The following build output was verified on Windows.
 
 ```text
-[INFO] No tests to run.
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -443,7 +446,7 @@ No public deployment URL is currently configured.
 - Payments, renewal dates and reminders are tracked manually. Automatic recurring billing, bank integrations and background alerts are potential future features.
 - Guest bill participants cannot settle through an account. Debt reminders are informational.
 - The current ledger displays up to 100 transactions and stores amounts as SQLite REAL. Pagination, export and exact decimal accounting could improve it.
-- Account recovery, automated tests, a production deployment and a GitHub Actions build workflow are planned possibilities.
+- Account recovery, expanded automated test coverage, a production deployment and a GitHub Actions build workflow are planned possibilities.
 
 ## Contributing
 
