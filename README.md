@@ -117,6 +117,7 @@ flowchart LR
 | SQLite JDBC | 3.46.1.0 | Local database storage and queries. |
 | Maven | 3.9.x | Dependency management and WAR build. |
 | Maven WAR Plugin | 3.4.0 | Create `target/finora.war`. |
+| JUnit / Surefire | 5.11.4 / 3.2.5 | Automated Java and database tests. |
 | Apache Tomcat | 10.1.x | Servlet and JSP container. |
 | Silkscreen | Regular / Bold | Local interface font. |
 
@@ -224,7 +225,9 @@ A healthy database returns `ok`. To back up your records, copy the database file
 ├── demo-data.sql
 ├── src/
 │   ├── db/finora.db         # Generated locally, ignored by Git
-│   ├── test/java/com/finora/SplitCalculationTest.java
+│   ├── test/java/com/finora/
+│   │   ├── SplitCalculationTest.java
+│   │   └── DatabaseIntegrationTest.java
 │   └── main/
 │       ├── java/com/finora/
 │       │   ├── AuthServlet.java
@@ -383,11 +386,12 @@ FINORA uses Maven's build and test lifecycle. The following checks have been car
 | Check | What it covers |
 | --- | --- |
 | [SplitCalculationTest](src/test/java/com/finora/SplitCalculationTest.java) | Checks equal and manual split calculations, paise rounding and invalid inputs. |
+| [DatabaseIntegrationTest](src/test/java/com/finora/DatabaseIntegrationTest.java) | Checks login/token handling, transaction CRUD and user isolation, budgets, savings, debt repayment and foreign-key enforcement. |
 | Maven build ([pom.xml](pom.xml)) | Compiles Java, resolves dependencies and packages the web application as a WAR. |
 | Application smoke checks | Registration, login, all 11 authenticated pages, transaction editing, budgets, savings, friendships, bill splitting, subscription payment confirmation, partial debt repayment and theme switching. |
 | SQLite integrity | Checks database integrity and declared foreign-key relationships. |
 
-The application smoke checks were performed using a temporary database with fictional accounts. Java split tests use JUnit 5 and run without a server. No automated browser test suite is committed.
+The application smoke checks were performed using a temporary database with fictional accounts. The automated JUnit tests run without Tomcat. Database tests use an isolated temporary SQLite file, leaving the normal application database outside the test. No automated browser test suite is committed.
 
 ### Set up the test tools
 
@@ -407,6 +411,7 @@ mvn test
 | --- | --- |
 | `mvn test` | Compiles the source and invokes Maven's test phase. Runs the JUnit tests. |
 | `mvn -Dtest=SplitCalculationTest test` | Runs only the split-calculation tests. |
+| `mvn -Dtest=DatabaseIntegrationTest test` | Runs only the database integration tests. |
 | `mvn clean package` | Rebuilds the application from scratch and produces `target/finora.war`. |
 | `run.bat` | On Windows, builds, deploys and opens FINORA for manual testing. |
 | `sqlite3 src/db/finora.db 'PRAGMA integrity_check;'` | Checks the local database file. A successful check returns `ok`. |
@@ -414,7 +419,7 @@ mvn test
 The following build output was verified on Windows.
 
 ```text
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
