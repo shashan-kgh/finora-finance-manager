@@ -15,6 +15,7 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -97,6 +98,33 @@ class DatabaseIntegrationTest {
         dao.deleteTransaction(owner.getId(), saved.getId());
         assertTrue(dao.getTransactions(owner.getId(), 10).isEmpty());
         assertEquals(1, dao.getTransactions(other.getId(), 10).size());
+    }
+
+    @Test
+    void transactionSearchFiltersBeforeLimitAndKeepsUsersSeparate() throws SQLException {
+        dao.addTransaction(owner.getId(), "expense", "Campus books", 100, "Education", "2026-01-01", "UPI", "Receipt %_1");
+        dao.addTransaction(owner.getId(), "income", "Book refund", 50, "Education", "2026-01-03", "Cash", null);
+        dao.addTransaction(owner.getId(), "expense", "Lunch", 75, "Food", "2026-01-04", "Cash", "Campus cafe");
+        dao.addTransaction(other.getId(), "expense", "Other books", 150, "Private category", "2026-01-05", "UPI", null);
+
+        List<Transaction> matches = dao.getTransactions(owner.getId(), 10, "BOOK", "", "");
+        assertEquals(List.of("Book refund", "Campus books"), matches.stream().map(Transaction::getTitle).toList());
+        assertEquals("Campus books", dao.getTransactions(owner.getId(), 1, "book", "EXPENSE", "Education").get(0).getTitle());
+        assertEquals("Lunch", dao.getTransactions(owner.getId(), 1, "campus cafe", "", "Food").get(0).getTitle());
+        assertEquals("Campus books", dao.getTransactions(owner.getId(), 1, "%_", "", "").get(0).getTitle());
+        assertTrue(dao.getTransactions(owner.getId(), 10, "other books", "", "").isEmpty());
+        assertTrue(dao.getTransactions(owner.getId(), 10, "' OR 1=1 --", "", "").isEmpty());
+    }
+
+    @Test
+    void transactionCategoriesIncludeStoredAndLegacyValues() throws SQLException {
+        dao.addTransaction(owner.getId(), "income", "Allowance", 500, null, "2026-01-10", "Cash", null);
+        dao.addTransaction(owner.getId(), "expense", "Plan", 100, "Subscription", "2026-01-11", "Other", null);
+        dao.addTransaction(other.getId(), "expense", "Private", 20, "Private category", "2026-01-12", "UPI", null);
+
+        assertEquals(List.of("Income", "Subscription"), dao.getTransactionCategories(owner.getId()));
+        assertEquals("Allowance", dao.getTransactions(owner.getId(), 10, "", "", "Income").get(0).getTitle());
+        assertEquals("Plan", dao.getTransactions(owner.getId(), 10, "", "EXPENSE", "Subscription").get(0).getTitle());
     }
 
     @Test

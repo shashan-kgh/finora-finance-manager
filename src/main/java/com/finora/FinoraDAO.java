@@ -163,15 +163,50 @@ public class FinoraDAO {
     }
 
     public List<Transaction> getTransactions(int userId, int limit) throws SQLException {
+        return getTransactions(userId, limit, "", "", "");
+    }
+
+    public List<Transaction> getTransactions(int userId, int limit, String search, String type, String category) throws SQLException {
         List<Transaction> items = new ArrayList<>();
-        String sql = "SELECT * FROM transactions WHERE user_id=? ORDER BY transaction_date DESC,id DESC LIMIT ?";
+        String sql = """
+                SELECT * FROM transactions
+                WHERE user_id = ?
+                  AND (? = '' OR type = ?)
+                  AND (? = '' OR COALESCE(NULLIF(category, ''), 'Income') = ?)
+                  AND (? = '' OR instr(lower(title || ' ' || COALESCE(description, '') || ' '
+                      || COALESCE(NULLIF(category, ''), 'Income') || ' ' || COALESCE(payment_method, '')), lower(?)) > 0)
+                ORDER BY transaction_date DESC, id DESC
+                LIMIT ?
+                """;
         try (Connection connection = FinoraDatabase.open(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, userId); statement.setInt(2, limit);
+            statement.setInt(1, userId);
+            statement.setString(2, type);
+            statement.setString(3, type);
+            statement.setString(4, category);
+            statement.setString(5, category);
+            statement.setString(6, search);
+            statement.setString(7, search);
+            statement.setInt(8, limit);
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) items.add(readTransaction(rows));
             }
         }
         return items;
+    }
+
+    public List<String> getTransactionCategories(int userId) throws SQLException {
+        List<String> categories = new ArrayList<>();
+        String sql = """
+                SELECT DISTINCT COALESCE(NULLIF(category, ''), 'Income') AS category
+                FROM transactions WHERE user_id = ? ORDER BY category COLLATE NOCASE, category
+                """;
+        try (Connection connection = FinoraDatabase.open(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) categories.add(rows.getString("category"));
+            }
+        }
+        return categories;
     }
 
     public List<Transaction> getExpenses(int userId) throws SQLException {

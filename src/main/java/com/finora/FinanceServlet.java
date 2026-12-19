@@ -7,8 +7,11 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 
 /** Personal finance controller. */
 @WebServlet({
@@ -109,7 +112,22 @@ public class FinanceServlet extends HttpServlet {
 
     /** Displays the transaction history table and Add/Edit form */
     private void showTransactions(HttpServletRequest request, HttpServletResponse response, User user) throws Exception {
-        request.setAttribute("transactions", dao.getTransactions(user.getId(), 100));
+        String search = request.getParameter("q");
+        search = search == null ? "" : search.trim();
+        String type = request.getParameter("filterType");
+        if (!"INCOME".equals(type) && !"EXPENSE".equals(type)) type = "";
+        String category = request.getParameter("filterCategory");
+        if (category == null) category = "";
+
+        List<String> categories = dao.getTransactionCategories(user.getId());
+        if (!category.isEmpty() && !categories.contains(category)) categories.add(category);
+
+        request.setAttribute("transactions", dao.getTransactions(user.getId(), 100, search, type, category));
+        request.setAttribute("transactionCategories", categories);
+        request.setAttribute("searchQuery", search);
+        request.setAttribute("filterType", type);
+        request.setAttribute("filterCategory", category);
+        request.setAttribute("filterQuery", transactionFilterQuery(request));
         setInsights(request, user);
 
         String editId = request.getParameter("edit");
@@ -227,7 +245,7 @@ public class FinanceServlet extends HttpServlet {
                             request.getParameter("description"));
                 }
             }
-            response.sendRedirect(request.getContextPath() + "/app/transactions");
+            response.sendRedirect(request.getContextPath() + "/app/transactions" + transactionFilterQuery(request));
         } catch (Exception exception) {
             request.setAttribute("error", exception.getMessage());
             doGet(request, response);
@@ -349,6 +367,19 @@ public class FinanceServlet extends HttpServlet {
     }
 
     // HELPER METHODS
+
+    /** Keep the active transaction filters when editing or deleting a record. */
+    private String transactionFilterQuery(HttpServletRequest request) {
+        StringBuilder query = new StringBuilder();
+        for (String name : new String[] {"q", "filterType", "filterCategory"}) {
+            String value = request.getParameter(name);
+            if (AppUtil.hasText(value)) {
+                query.append(query.length() == 0 ? "?" : "&");
+                query.append(name).append("=").append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+            }
+        }
+        return query.toString();
+    }
 
     private double parseStartingSavings(String value) {
         try {

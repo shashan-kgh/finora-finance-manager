@@ -44,7 +44,7 @@ FINORA provides a local workspace for everyday finance and group expenses. Its f
 | --- | --- | --- |
 | Authentication | Register with a unique username, phone and password. Sign in with username or phone. Sessions and optional remember-me tokens protect authenticated routes. | Personal account and dashboard. |
 | Dashboard | Aggregates transactions, settled split payments, budgets, goals and debt records. | Available balance, monthly cash flow, spending charts and recent activity. |
-| Transactions | Add, edit or delete income/expense entries with amount, date, category, payment method and description. | Updated personal ledger and analytics. |
+| Transactions | Add, edit or delete income/expense entries. Search the title, description, category or payment method, and filter by income/expense and category. | Updated ledger, filtered records and analytics. |
 | Budgets | Set a monthly budget and daily limit. The server checks 50%, 75%, 90% and 100% thresholds on relevant page requests. | Remaining budget, progress bars and in-app alerts. |
 | Savings goals | Enter a target, already-saved amount and target date. Add to or delete a goal. | Goal progress stored independently of cash-flow transactions. |
 | Friends and groups | Send, accept, reject or cancel friend requests by username. Create reusable groups of registered users. | Connected friends and quick selection when sharing expenses. |
@@ -386,7 +386,7 @@ FINORA uses Maven's build and test lifecycle. The following checks have been car
 | Check | What it covers |
 | --- | --- |
 | [SplitCalculationTest](src/test/java/com/finora/SplitCalculationTest.java) | Checks equal and manual split calculations, paise rounding and invalid inputs. |
-| [DatabaseIntegrationTest](src/test/java/com/finora/DatabaseIntegrationTest.java) | Checks login/token handling, transaction CRUD and user isolation, budgets, savings, debt repayment and foreign-key enforcement. |
+| [DatabaseIntegrationTest](src/test/java/com/finora/DatabaseIntegrationTest.java) | Checks login/token handling, transaction CRUD, search, filters and user isolation, budgets, savings, debt repayment and foreign-key enforcement. |
 | Maven build ([pom.xml](pom.xml)) | Compiles Java, resolves dependencies and packages the web application as a WAR. |
 | Application smoke checks | Registration, login, all 11 authenticated pages, transaction editing, budgets, savings, friendships, bill splitting, subscription payment confirmation, partial debt repayment and theme switching. |
 | SQLite integrity | Checks database integrity and declared foreign-key relationships. |
@@ -419,7 +419,7 @@ mvn test
 The following build output was verified on Windows.
 
 ```text
-[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -450,7 +450,7 @@ No public deployment URL is currently configured.
 
 - Payments, renewal dates and reminders are tracked manually. Automatic recurring billing, bank integrations and background alerts are potential future features.
 - Guest bill participants cannot settle through an account. Debt reminders are informational.
-- The current ledger displays up to 100 transactions and stores amounts as SQLite REAL. Pagination, export and exact decimal accounting could improve it.
+- The ledger displays up to 100 matching transactions and stores amounts as SQLite REAL. Pagination, export and exact decimal accounting could improve it.
 - Account recovery, expanded automated test coverage, a production deployment and a GitHub Actions build workflow are planned possibilities.
 
 ## Contributing
