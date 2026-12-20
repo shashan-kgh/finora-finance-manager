@@ -386,7 +386,7 @@ FINORA uses Maven's build and test lifecycle. The following checks have been car
 | Check | What it covers |
 | --- | --- |
 | [SplitCalculationTest](src/test/java/com/finora/SplitCalculationTest.java) | Checks equal and manual split calculations, paise rounding and invalid inputs. |
-| [DatabaseIntegrationTest](src/test/java/com/finora/DatabaseIntegrationTest.java) | Checks login/token handling, transaction CRUD, search, filters and user isolation, budgets, savings, debt repayment and foreign-key enforcement. |
+| [DatabaseIntegrationTest](src/test/java/com/finora/DatabaseIntegrationTest.java) | Checks login/token handling, transaction CRUD, search, filters and user isolation, budgets, savings, subscription claims, payment confirmation/rejection, guest settlement, reminders, debt repayment and foreign-key enforcement. |
 | Maven build ([pom.xml](pom.xml)) | Compiles Java, resolves dependencies and packages the web application as a WAR. |
 | Application smoke checks | Registration, login, all 11 authenticated pages, transaction editing, budgets, savings, friendships, bill splitting, subscription payment confirmation, partial debt repayment and theme switching. |
 | SQLite integrity | Checks database integrity and declared foreign-key relationships. |
@@ -419,7 +419,7 @@ mvn test
 The following build output was verified on Windows.
 
 ```text
-[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 

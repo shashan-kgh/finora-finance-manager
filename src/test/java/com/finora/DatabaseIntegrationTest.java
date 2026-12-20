@@ -2,6 +2,7 @@ package com.finora;
 
 import com.finora.FinoraModels.Debt;
 import com.finora.FinoraModels.SavingsGoal;
+import com.finora.FinoraModels.SubscriptionMember;
 import com.finora.FinoraModels.Transaction;
 import com.finora.FinoraModels.User;
 import org.junit.jupiter.api.AfterAll;
@@ -142,6 +143,83 @@ class DatabaseIntegrationTest {
         assertEquals(30, dao.getGoals(owner.getId()).get(0).getPercent());
         dao.deleteGoal(owner.getId(), goal.getId());
         assertTrue(dao.getGoals(owner.getId()).isEmpty());
+    }
+
+    private int createTestSubscription() throws SQLException {
+        return dao.saveSubscription(owner.getId(), "Demo Music", "Family", 150, "Monthly", "2026-02-01",
+                List.of(owner.getFullName(), other.getFullName(), "Guest"),
+                List.of(owner.getId(), other.getId(), 0), List.of(owner.getPhone(), other.getPhone(), ""),
+                List.of(50.0, 50.0, 50.0));
+    }
+
+    @Test
+    void subscriptionConfirmationRecordsBothPaymentsOnlyOnce() throws SQLException {
+        int subscriptionId = createTestSubscription();
+        List<SubscriptionMember> members = dao.getSubscriptionMembers(owner.getId(), subscriptionId);
+        assertEquals(3, members.size());
+        assertEquals("PAID", members.get(0).getStatus());
+        SubscriptionMember participant = members.get(1);
+        assertEquals("PENDING", participant.getStatus());
+        assertEquals(100, dao.getOwnedSubscriptions(owner.getId()).get(0).getOutstanding(), 0.001);
+        assertEquals(150, dao.transactionTotal(owner.getId(), "EXPENSE", null), 0.001);
+        assertTrue(dao.getSubscriptionMembers(other.getId(), subscriptionId).isEmpty());
+
+        assertFalse(dao.claimSubscriptionPayment(owner.getId(), participant.getId()));
+        assertFalse(dao.decideSubscriptionPayment(owner.getId(), participant.getId(), true));
+        assertTrue(dao.claimSubscriptionPayment(other.getId(), participant.getId()));
+        assertEquals("AWAITING", dao.getMemberSubscriptions(other.getId()).get(0).getStatus());
+        assertFalse(dao.claimSubscriptionPayment(other.getId(), participant.getId()));
+        assertFalse(dao.decideSubscriptionPayment(other.getId(), participant.getId(), true));
+        assertTrue(dao.decideSubscriptionPayment(owner.getId(), participant.getId(), true));
+        assertFalse(dao.decideSubscriptionPayment(owner.getId(), participant.getId(), true));
+
+        assertEquals("PAID", dao.getMemberSubscriptions(other.getId()).get(0).getStatus());
+        assertEquals(50, dao.getOwnedSubscriptions(owner.getId()).get(0).getOutstanding(), 0.001);
+        assertEquals(50, dao.categoryTotal(owner.getId(), "INCOME", "Subscription Reimbursement", null), 0.001);
+        assertEquals(50, dao.categoryTotal(other.getId(), "EXPENSE", "Subscription", null), 0.001);
+        assertEquals(2, dao.getTransactions(owner.getId(), 10).size());
+        assertEquals(1, dao.getTransactions(other.getId(), 10).size());
+        assertEquals(List.of("CONFIRMED", "CLAIMED"), dao.getSubscriptionHistory(owner.getId(), subscriptionId)
+                .stream().map(entry -> entry[1]).toList());
+    }
+
+    @Test
+    void rejectedSubscriptionClaimCanBeReportedAgain() throws SQLException {
+        int subscriptionId = createTestSubscription();
+        int memberId = dao.getMemberSubscriptions(other.getId()).get(0).getId();
+        assertTrue(dao.claimSubscriptionPayment(other.getId(), memberId));
+        assertTrue(dao.decideSubscriptionPayment(owner.getId(), memberId, false));
+        assertEquals("PENDING", dao.getMemberSubscriptions(other.getId()).get(0).getStatus());
+        assertEquals(100, dao.getOwnedSubscriptions(owner.getId()).get(0).getOutstanding(), 0.001);
+        assertEquals(0, dao.transactionTotal(owner.getId(), "INCOME", null), 0.001);
+        assertTrue(dao.getTransactions(other.getId(), 10).isEmpty());
+
+        assertTrue(dao.claimSubscriptionPayment(other.getId(), memberId));
+        assertTrue(dao.decideSubscriptionPayment(owner.getId(), memberId, true));
+        assertEquals(List.of("CONFIRMED", "CLAIMED", "REJECTED", "CLAIMED"),
+                dao.getSubscriptionHistory(owner.getId(), subscriptionId).stream().map(entry -> entry[1]).toList());
+    }
+
+    @Test
+    void subscriptionRemindersAndGuestSettlementRespectMembership() throws SQLException {
+        int subscriptionId = createTestSubscription();
+        List<SubscriptionMember> members = dao.getSubscriptionMembers(owner.getId(), subscriptionId);
+        int memberId = members.get(1).getId();
+        int guestId = members.get(2).getId();
+
+        assertArrayEquals(new int[] {1, 1, 1}, dao.sendSubscriptionReminders(owner.getId(), subscriptionId, 0));
+        assertEquals(1, dao.unreadNotificationCount(other.getId()));
+        assertArrayEquals(new int[] {0, 0, 0}, dao.sendSubscriptionReminders(other.getId(), subscriptionId, 0));
+        assertFalse(dao.markNameOnlySubscriptionPaid(owner.getId(), memberId));
+        assertFalse(dao.markNameOnlySubscriptionPaid(other.getId(), guestId));
+        assertTrue(dao.markNameOnlySubscriptionPaid(owner.getId(), guestId));
+        assertTrue(dao.decideSubscriptionPayment(owner.getId(), guestId, true));
+        assertFalse(dao.markNameOnlySubscriptionPaid(owner.getId(), guestId));
+
+        assertEquals("PAID", dao.getSubscriptionMembers(owner.getId(), subscriptionId).get(2).getStatus());
+        assertEquals(50, dao.transactionTotal(owner.getId(), "INCOME", null), 0.001);
+        assertTrue(dao.getTransactions(other.getId(), 10).isEmpty());
+        assertEquals(50, dao.getOwnedSubscriptions(owner.getId()).get(0).getOutstanding(), 0.001);
     }
 
     @Test
