@@ -16,6 +16,7 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
@@ -238,6 +239,76 @@ class DatabaseIntegrationTest {
         assertEquals(2, dao.debtPayments(owner.getId(), debtId).size());
         assertEquals(100, dao.transactionTotal(owner.getId(), "EXPENSE", null), 0.001);
         assertEquals(100, dao.transactionTotal(owner.getId(), "INCOME", null), 0.001);
+    }
+
+    @Test
+    void borrowedDebtRepaymentRecordsExpenseAndNotifiesCounterparty() throws SQLException {
+        String dueDate = LocalDate.now().minusDays(1).toString();
+        int debtId = dao.createDebt(owner.getId(), other.getFullName(), "BORROWED", 125.75,
+                "2026-01-10", dueDate, "Test borrowing", other.getId());
+        assertTrue(dao.getDebts(owner.getId()).get(0).isOverdue());
+        assertEquals(1, dao.unreadNotificationCount(other.getId()));
+        assertEquals(125.75, dao.transactionTotal(owner.getId(), "INCOME", null), 0.001);
+
+        assertTrue(dao.addDebtPayment(owner.getId(), debtId, 40.25, "2026-01-15"));
+        Debt debt = dao.getDebts(owner.getId()).get(0);
+        assertEquals(85.50, debt.getRemainingAmount(), 0.001);
+        assertEquals("PARTIALLY_PAID", debt.getStatus());
+        assertEquals(40.25, dao.transactionTotal(owner.getId(), "EXPENSE", null), 0.001);
+        assertArrayEquals(new int[] {0, 12575, 0, 8550}, dao.debtSummary(owner.getId()));
+        assertEquals(2, dao.unreadNotificationCount(other.getId()));
+        assertTrue(dao.getDebts(other.getId()).isEmpty());
+
+        String[] payment = dao.debtPayments(owner.getId(), debtId).get(0);
+        assertEquals(40.25, Double.parseDouble(payment[0]), 0.001);
+        assertEquals("2026-01-15", payment[1]);
+        assertEquals("CONFIRMED", payment[2]);
+        assertEquals("2026-01-15", dao.getTransactions(owner.getId(), 10).get(0).getDate());
+        assertTrue(dao.debtPayments(other.getId(), debtId).isEmpty());
+
+        assertTrue(dao.addDebtPayment(owner.getId(), debtId, 85.50, "2026-01-20"));
+        Debt paid = dao.getDebts(owner.getId()).get(0);
+        assertEquals("PAID", paid.getStatus());
+        assertEquals(0, paid.getRemainingAmount(), 0.001);
+        assertFalse(paid.isOverdue());
+    }
+
+    @Test
+    void rejectedDebtRepaymentsLeaveHistoryAndBalanceUnchanged() throws SQLException {
+        int debtId = dao.createDebt(owner.getId(), "Test Friend", "LENT", 25.50,
+                "2026-01-10", null, "Test loan", null);
+        assertFalse(dao.addDebtPayment(owner.getId(), debtId, 0, "2026-01-15"));
+        assertFalse(dao.addDebtPayment(owner.getId(), debtId, -1, "2026-01-15"));
+        assertFalse(dao.addDebtPayment(owner.getId(), debtId, 25.51, "2026-01-15"));
+        assertFalse(dao.addDebtPayment(other.getId(), debtId, 1, "2026-01-15"));
+        assertFalse(dao.addDebtPayment(owner.getId(), -1, 1, "2026-01-15"));
+
+        Debt debt = dao.getDebts(owner.getId()).get(0);
+        assertEquals("OPEN", debt.getStatus());
+        assertEquals(25.50, debt.getRemainingAmount(), 0.001);
+        assertTrue(dao.debtPayments(owner.getId(), debtId).isEmpty());
+        assertEquals(1, dao.getTransactions(owner.getId(), 10).size());
+        assertEquals(0, dao.transactionTotal(owner.getId(), "INCOME", null), 0.001);
+
+        assertTrue(dao.addDebtPayment(owner.getId(), debtId, 25.50, "2026-01-15"));
+        assertFalse(dao.addDebtPayment(owner.getId(), debtId, 1, "2026-01-16"));
+        assertEquals(1, dao.debtPayments(owner.getId(), debtId).size());
+        assertEquals(2, dao.getTransactions(owner.getId(), 10).size());
+    }
+
+    @Test
+    void debtSummarySeparatesLentAndBorrowedAmountsInPaise() throws SQLException {
+        int lent = dao.createDebt(owner.getId(), "Test Friend", "LENT", 100.25,
+                "2026-01-10", null, "Test loan", null);
+        int borrowed = dao.createDebt(owner.getId(), "Test Friend", "BORROWED", 60.75,
+                "2026-01-10", null, "Test borrowing", null);
+        assertTrue(dao.addDebtPayment(owner.getId(), lent, 25.25, "2026-01-15"));
+        assertTrue(dao.addDebtPayment(owner.getId(), borrowed, 10.50, "2026-01-15"));
+
+        assertArrayEquals(new int[] {10025, 6075, 7500, 5025}, dao.debtSummary(owner.getId()));
+        assertArrayEquals(new int[] {0, 0, 0, 0}, dao.debtSummary(other.getId()));
+        assertEquals(86.00, dao.transactionTotal(owner.getId(), "INCOME", null), 0.001);
+        assertEquals(110.75, dao.transactionTotal(owner.getId(), "EXPENSE", null), 0.001);
     }
 
     @Test
