@@ -7,8 +7,10 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -76,7 +78,11 @@ public class FinanceServlet extends HttpServlet {
         } else if ("/app/debts".equals(route)) {
             saveDebt(request, response);
         } else if ("/app/settings".equals(route)) {
-            saveSettings(request, response);
+            if ("switchTheme".equals(request.getParameter("action"))) {
+                switchTheme(request, response);
+            } else {
+                saveSettings(request, response);
+            }
         } else {
             response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
         }
@@ -343,6 +349,31 @@ public class FinanceServlet extends HttpServlet {
             request.setAttribute("error", exception.getMessage());
             doGet(request, response);
         }
+    }
+
+    /** Saves a theme shortcut change and returns to the page that submitted it. */
+    private void switchTheme(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        try {
+            dao.saveTheme(currentUser(request).getId(), request.getParameter("theme"));
+        } catch (SQLException exception) {
+            throw new ServletException("Could not save theme preference", exception);
+        }
+        response.sendRedirect(request.getContextPath() + themeReturnPage(request.getParameter("returnTo")));
+    }
+
+    private String themeReturnPage(String returnTo) {
+        if (returnTo != null) {
+            try {
+                URI target = URI.create(returnTo);
+                String path = target.getRawPath();
+                if (!target.isAbsolute() && target.getRawAuthority() == null && target.getRawFragment() == null
+                        && path != null && path.matches("/app/[a-z-]+")) {
+                    return target.toASCIIString();
+                }
+            } catch (IllegalArgumentException ignored) { }
+        }
+        return "/app/home";
     }
 
     /** Updates username and theme preference (dark / light) */
