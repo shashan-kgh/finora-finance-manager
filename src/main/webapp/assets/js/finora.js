@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var prefix = raw.slice(0, start), suffix = raw.slice(start + match[0].length);
     var started = performance.now();
     function tick(now) {
+      if (element === amount && hidden) return;
       var progress = Math.min(1, (now - started) / 650);
       var eased = 1 - Math.pow(1 - progress, 3);
       element.textContent = prefix + (value * eased).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + suffix;
