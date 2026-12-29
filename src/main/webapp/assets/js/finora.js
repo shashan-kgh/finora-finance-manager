@@ -1,4 +1,36 @@
 document.addEventListener('DOMContentLoaded', function () {
+  var toggle = document.getElementById('balance-toggle');
+  if (toggle) {
+    var amount = document.getElementById('balance-amount');
+    var mask = amount.textContent;
+    var key = 'finora.hideBalance.' + toggle.dataset.user;
+    var hidden = false;
+    try {
+      hidden = localStorage.getItem(key) === 'true';
+    } catch (error) {
+      // The toggle still works when browser storage is disabled.
+    }
+
+    function renderBalance() {
+      amount.textContent = hidden ? mask : amount.dataset.value;
+      toggle.title = hidden ? 'Show balance' : 'Hide balance';
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.querySelector('.eye-slash').style.display = hidden ? '' : 'none';
+    }
+
+    renderBalance();
+    toggle.hidden = false;
+    toggle.addEventListener('click', function () {
+      hidden = !hidden;
+      renderBalance();
+      try {
+        localStorage.setItem(key, String(hidden));
+      } catch (error) {
+        // Keep the current page's setting in memory.
+      }
+    });
+  }
+
   var expenseChoice = document.querySelector('select[name="transactionId"]');
   if (expenseChoice) expenseChoice.addEventListener('change', function () {
     var option = expenseChoice.options[expenseChoice.selectedIndex];

@@ -61,3 +61,10 @@ body{font-family:Arial,Helvetica,sans-serif;color:var(--text);font-variant-numer
 .stat-pill{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:bold}
 .stat-pill.positive{background:rgba(139,211,168,0.2);color:var(--good)}
 .stat-pill.negative{background:rgba(231,140,140,0.2);color:var(--danger)}
+
+.balance-row{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.balance-row strong{margin:0;overflow-wrap:anywhere}
+#balance-toggle{background:transparent;color:inherit;border:0;padding:5px;line-height:0;flex:none}
+#balance-toggle[hidden]{display:none}
+#balance-toggle:hover{background:rgba(0,0,0,.08)}
+#balance-toggle:focus-visible{outline:2px solid currentColor}

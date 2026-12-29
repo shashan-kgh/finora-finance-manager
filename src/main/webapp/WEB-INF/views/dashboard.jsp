@@ -4,7 +4,20 @@
 <% Budget budget=(Budget)request.getAttribute("budget"); List<SavingsGoal> savingsGoals=(List<SavingsGoal>)request.getAttribute("savingsGoals"); double totalSavings=0; for(SavingsGoal goal:savingsGoals) totalSavings+=goal.getSavedAmount(); int[] debtSummary=(int[])request.getAttribute("debtSummary"); double debtOutstanding=debtSummary==null?0:(debtSummary[2]+debtSummary[3])/100.0; List<InsightCategory> categories=(List<InsightCategory>)request.getAttribute("insightCategories"); double categoryTotal=(Double)request.getAttribute("insightCurrent"); String[] chartColors={"#B9A9ED","#63B8B1","#D67C7C","#6F91B8","#D7A84A","#D8EF62"}; StringBuilder categoryStops=new StringBuilder(); double cursor=0; for(int i=0;i<categories.size();i++){double percent=categoryTotal<=0?0:categories.get(i).getAmount()*100/categoryTotal; if(percent>0){if(categoryStops.length()>0)categoryStops.append(", "); categoryStops.append(chartColors[i%chartColors.length]).append(" ").append(String.format(Locale.US,"%.2f",cursor)).append("% ").append(String.format(Locale.US,"%.2f",cursor+percent)).append("%"); cursor+=percent;}} double income=(Double)request.getAttribute("income"), expense=(Double)request.getAttribute("expense"); double budgetSpent=Math.min(Math.max(0,budget.getSpent()),Math.max(0,budget.getAmount())), budgetRemaining=Math.max(0,budget.getAmount()-budgetSpent); %>
 <div class="page-heading"><div><p class="eyebrow">FINORA / OVERVIEW</p><h2>Money at a glance</h2></div></div>
 <section class="summary-grid six-up">
-<div class="summary-card kpi-card kpi-peach"><img class="kpi-icon" src="<%=request.getContextPath()%>/assets/icons/pixel-wallet.svg" alt=""><span>Available balance</span><strong>₹ <%=String.format("%,.2f",(Double)request.getAttribute("balance"))%></strong><small>Includes ₹<%=String.format("%.2f",(Double)request.getAttribute("splitReceived"))%> from splits</small></div>
+<div class="summary-card kpi-card kpi-peach"><img class="kpi-icon" src="<%=request.getContextPath()%>/assets/icons/pixel-wallet.svg" alt="">
+  <span>Available balance</span>
+  <div class="balance-row">
+    <strong id="balance-amount" data-value='₹ <%=String.format("%,.2f",(Double)request.getAttribute("balance"))%>'>₹ ••••••</strong>
+    <button type="button" id="balance-toggle" data-user="<%=pageUser.getId()%>" aria-controls="balance-amount" aria-label="Show balance" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/>
+        <circle cx="12" cy="12" r="3"/>
+        <path class="eye-slash" d="M3 3L21 21"/>
+      </svg>
+    </button>
+  </div>
+  <small>Includes ₹<%=String.format("%.2f",(Double)request.getAttribute("splitReceived"))%> from splits</small>
+</div>
 <div class="summary-card kpi-card kpi-mint"><img class="kpi-icon" src="<%=request.getContextPath()%>/assets/icons/pixel-notes.svg" alt=""><span>Monthly income</span><strong>₹ <%=String.format("%,.2f",income)%></strong><small>Saved income records</small></div>
 <div class="summary-card kpi-card kpi-lavender"><img class="kpi-icon" src="<%=request.getContextPath()%>/assets/icons/pixel-receipt.svg" alt=""><span>Monthly expenses</span><strong>₹ <%=String.format("%,.2f",expense)%></strong><small>Saved expense records</small></div>
 <div class="summary-card kpi-card kpi-aqua"><img class="kpi-icon" src="<%=request.getContextPath()%>/assets/icons/pixel-budget.svg" alt=""><span>Budget remaining</span><strong>₹ <%=String.format("%,.2f",budget.getRemaining())%></strong><small><%=budget.getPercent()%>% of budget used</small></div>
