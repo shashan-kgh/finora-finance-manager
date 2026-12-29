@@ -351,13 +351,17 @@ public class FinanceServlet extends HttpServlet {
         }
     }
 
-    /** Saves a theme shortcut change and returns to the page that submitted it. */
+    /** Save the theme in place, or redirect back for a regular form submission. */
     private void switchTheme(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         try {
             dao.saveTheme(currentUser(request).getId(), request.getParameter("theme"));
         } catch (SQLException exception) {
             throw new ServletException("Could not save theme preference", exception);
+        }
+        if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+            return;
         }
         response.sendRedirect(request.getContextPath() + themeReturnPage(request.getParameter("returnTo")));
     }

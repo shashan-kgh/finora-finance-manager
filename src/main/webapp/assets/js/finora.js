@@ -55,7 +55,43 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     window.requestAnimationFrame(tick);
   });
+  async function switchTheme(event) {
+    event.preventDefault();
+    var form = event.currentTarget;
+    var button = form.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      var response = await fetch(form.getAttribute('action'), {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: new URLSearchParams(new FormData(form))
+      });
+      if (response.redirected) {
+        window.location.assign(response.url);
+        return;
+      }
+      if (response.status !== 204) throw new Error('Theme was not saved');
+
+      var theme = form.elements.theme.value;
+      var next = theme === 'dark' ? 'light' : 'dark';
+      document.body.classList.replace('theme-' + next, 'theme-' + theme);
+      form.elements.theme.value = next;
+      button.textContent = 'Switch to ' + next + ' mode';
+      var settings = document.querySelector('select[name="theme"]');
+      if (settings) settings.value = theme;
+    } catch (error) {
+      window.alert('Could not save the theme. Please try again.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   document.querySelectorAll('form').forEach(function (form) {
+    if (form.querySelector('input[name="action"][value="switchTheme"]')) {
+      form.addEventListener('submit', switchTheme);
+      return;
+    }
     form.addEventListener('submit', function () {
       var button = form.querySelector('button[type="submit"], button:not(.link-button)');
       if (button && form.checkValidity()) { button.disabled = true; button.textContent = 'Saving...'; }
